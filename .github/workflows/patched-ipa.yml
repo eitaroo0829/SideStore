@@ -1,0 +1,49 @@
+name: Patched SideStore IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/patched-ipa.yml'
+      - '.gitmodules'
+      - 'Dependencies/SideSign'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Show Xcode versions
+        run: |
+          ls /Applications | grep -i xcode || true
+          xcodebuild -version
+
+      - name: Install build tools
+        run: brew install ldid xcbeautify || true
+
+      - name: Build, fakesign, package IPA
+        run: |
+          mkdir -p build/logs
+          NSUnbufferedIO=YES make -B build 2>&1 | tee build/logs/build.log
+          make fakesign 2>&1 | tee -a build/logs/build.log
+          make ipa 2>&1 | tee -a build/logs/build.log
+          ls -la SideStore.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SideStore-patched-ipa
+          path: SideStore.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build/logs/build.log
