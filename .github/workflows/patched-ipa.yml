@@ -14,7 +14,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +43,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SideStore-patched-ipa
+          name: SideStore-patched-ipa-${{ matrix.runner }}
           path: SideStore.ipa
 
       - uses: actions/upload-artifact@v4
